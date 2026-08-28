@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyLife Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A0E13;
+    --panel:#121821;
+    --panel-hi:#171F2A;
+    --line: rgba(255,255,255,0.07);
+    --gold:#D4A24E;
+    --gold-dim: rgba(212,162,78,0.18);
+    --mint:#4ADE80;
+    --mint-dim: rgba(74,222,128,0.14);
+    --coral:#FF6B5B;
+    --coral-dim: rgba(255,107,91,0.16);
+    --text:#EDEBE5;
+    --muted:#8A93A3;
+    --muted-2:#5C6577;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body{
+    background-image:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(212,162,78,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 10%, rgba(74,222,128,0.06), transparent 55%);
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:36px 22px 80px;}
+
+  /* ---------- NAV ---------- */
+  .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:46px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(135deg,var(--gold),#8a6a2e);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk';font-weight:700;font-size:15px;color:#0A0E13;
+  }
+  .brand-name{font-family:'Space Grotesk';font-weight:600;font-size:15px;letter-spacing:0.02em;}
+  .nav-meta{font-family:'JetBrains Mono';font-size:11px;color:var(--muted-2);letter-spacing:0.05em;}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;padding:34px 8px 10px;margin-bottom:8px;}
+  .pulse-wrap{position:absolute;inset:0;top:-10px;opacity:0.55;pointer-events:none;}
+  .eyebrow{
+    font-family:'JetBrains Mono';font-size:11.5px;color:var(--muted);
+    letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:blink 2.4s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.25;}}
+
+  .hero-figure{position:relative;z-index:2;}
+  .hero-label{font-size:14px;color:var(--muted);margin-bottom:6px;}
+  .hero-number{
+    font-family:'Space Grotesk';font-weight:700;
+    font-size:clamp(52px,11vw,88px);
+    line-height:1;
+    letter-spacing:-0.02em;
+    background:linear-gradient(180deg,#fff, #cfc9bd 70%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero-number sup{
+    font-size:0.32em;font-weight:600;color:var(--gold);-webkit-text-fill-color:var(--gold);
+    margin-right:4px;vertical-align:middle;
+  }
+  .hero-sub{margin-top:14px;font-size:14.5px;color:var(--muted);max-width:480px;line-height:1.55;}
+  .hero-sub b{color:var(--text);font-weight:600;}
+
+  .chips{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+  .chip{
+    display:flex;align-items:center;gap:8px;
+    padding:9px 14px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);
+    font-family:'JetBrains Mono';font-size:12.5px;
+  }
+  .chip .sw{width:8px;height:8px;border-radius:2px;}
+  .chip.in .sw{background:var(--mint);}
+  .chip.out .sw{background:var(--coral);}
+  .chip.left .sw{background:var(--gold);}
+
+  /* ---------- SECTION HEADERS ---------- */
+  .section{margin-top:64px;}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;}
+  .section-title{font-family:'Space Grotesk';font-weight:600;font-size:20px;}
+  .section-note{font-family:'JetBrains Mono';font-size:11.5px;color:var(--muted-2);}
+
+  /* ---------- LEDGER ---------- */
+  .ledger{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);}
+  .row{
+    display:grid;grid-template-columns:1fr auto 100px;gap:18px;align-items:center;
+    padding:18px 20px;border-bottom:1px solid var(--line);
+    position:relative; cursor:default;
+    transition:background .25s ease;
+  }
+  .row:last-child{border-bottom:none;}
+  .row:hover{background:var(--panel-hi);}
+  .row-label{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .row-title{font-size:14.5px;font-weight:600;}
+  .row-desc{font-size:12px;color:var(--muted);}
+  .row-amt{font-family:'JetBrains Mono';font-weight:600;font-size:15px;white-space:nowrap;text-align:right;}
+  .row-bar-track{height:6px;border-radius:4px;background:rgba(255,255,255,0.06);overflow:hidden;}
+  .row-bar-fill{
+    height:100%;border-radius:4px;width:0%;
+    background:linear-gradient(90deg,var(--gold),#f0c780);
+    transition:width 1.1s cubic-bezier(.16,1,.3,1);
+  }
+  .row.total{background:var(--panel-hi);}
+  .row.total .row-title{color:var(--gold);}
+  .row.total .row-bar-fill{background:linear-gradient(90deg,var(--gold),#fff2d6);}
+
+  /* ---------- SQUEEZE / GAUGE ---------- */
+  .squeeze{
+    border:1px solid var(--line);border-radius:16px;background:var(--panel);
+    padding:26px 24px 28px;
+  }
+  .squeeze-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:22px;}
+  .squeeze-title{font-family:'Space Grotesk';font-size:16px;font-weight:600;}
+  .squeeze-desc{font-size:13px;color:var(--muted);max-width:420px;margin-top:6px;line-height:1.5;}
+  .badge{
+    font-family:'JetBrains Mono';font-size:11px;letter-spacing:0.06em;text-transform:uppercase;
+    padding:6px 12px;border-radius:999px;
+    background:var(--coral-dim);color:var(--coral);border:1px solid rgba(255,107,91,0.35);
+    display:flex;align-items:center;gap:7px;white-space:nowrap;
+  }
+  .badge .ring{width:7px;height:7px;border-radius:50%;background:var(--coral);animation:blink 1.6s ease-in-out infinite;}
+
+  .bracket{position:relative;padding:34px 4px 6px;}
+  .bracket-track{
+    position:relative;height:34px;border-radius:10px;background:rgba(255,255,255,0.05);
+    overflow:visible;
+  }
+  .bracket-remaining{
+    position:absolute;left:0;top:0;height:100%;border-radius:10px 0 0 10px;
+    background:linear-gradient(90deg, var(--mint), #2fae63);
+    width:0%; transition:width 1.3s cubic-bezier(.16,1,.3,1);
+  }
+  .bracket-marker{
+    position:absolute;top:-26px;transform:translateX(-50%);
+    font-family:'JetBrains Mono';font-size:11px;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    opacity:0; transition:opacity .5s ease .8s;
+  }
+  .bracket-marker.show{opacity:1;}
+  .bracket-marker .stem{width:1px;height:14px;background:var(--muted-2);}
+  .bracket-marker.risk{color:var(--coral);}
+  .bracket-marker.risk .stem{background:var(--coral);}
+  .bracket-labels{display:flex;justify-content:space-between;margin-top:14px;font-family:'JetBrains Mono';font-size:12px;color:var(--muted);}
+  .bracket-labels b{color:var(--text);font-weight:600;}
+
+  .squeeze-foot{
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted);line-height:1.6;
+  }
+  .squeeze-foot b{color:var(--gold);font-weight:600;}
+
+  /* ---------- WEEK STRIP ---------- */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+  .day{
+    border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:14px 8px 12px;text-align:center;
+    transform:translateY(6px);opacity:0;
+    cursor:pointer;user-select:none;
+    transition:transform .5s cubic-bezier(.16,1,.3,1), opacity .5s ease, border-color .25s ease, background .25s ease;
+  }
+  .day.show{transform:translateY(0);opacity:1;}
+  .day:hover{border-color:rgba(212,162,78,0.45);background:var(--panel-hi);}
+  .day:active{transform:scale(0.97);}
+  .day-tap{font-size:9px;color:var(--muted-2);margin-top:6px;letter-spacing:0.04em;text-transform:uppercase;opacity:0;transition:opacity .2s ease;}
+  .day:hover .day-tap{opacity:1;}
+  .day-name{font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);letter-spacing:0.06em;text-transform:uppercase;}
+  .day-amt{font-family:'Space Grotesk';font-weight:600;font-size:15.5px;margin-top:8px;}
+  .day-tag{font-size:9.5px;color:var(--muted);margin-top:4px;height:12px;}
+  .day.fixed .day-tag{color:var(--mint);}
+  .day.high .day-tag{color:var(--gold);}
+
+  /* ---------- FOOTER ---------- */
+  .foot{
+    margin-top:60px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    font-family:'JetBrains Mono';font-size:11px;color:var(--muted-2);
+  }
+
+  @media (max-width:600px){
+    .row{grid-template-columns:1fr auto;}
+    .row-bar-track{grid-column:1 / -1;margin-top:8px;}
+    .week{grid-template-columns:repeat(4,1fr);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important;transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- INLINE DAY PANEL (smooth accordion) ---------- */
+  .day.active{
+    border-color:var(--gold);
+    background:var(--panel-hi);
+    box-shadow:0 0 0 1px rgba(212,162,78,0.25), 0 8px 24px -8px rgba(212,162,78,0.25);
+  }
+  .day.active .day-name{color:var(--gold);}
+
+  .panel-wrap{
+    display:grid;
+    grid-template-rows:0fr;
+    transition:grid-template-rows .55s cubic-bezier(.16,1,.3,1);
+    margin-top:0;
+  }
+  .panel-wrap.open{
+    grid-template-rows:1fr;
+    margin-top:14px;
+  }
+  .panel-inner{overflow:hidden;min-height:0;}
+
+  .day-panel{
+    border:1px solid var(--line);border-radius:16px;background:var(--panel);
+    padding:22px 20px 24px;
+    opacity:0;transform:translateY(-8px);
+    transition:opacity .4s ease .08s, transform .4s cubic-bezier(.16,1,.3,1) .08s;
+  }
+  .panel-wrap.open .day-panel{opacity:1;transform:translateY(0);}
+
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;}
+  .panel-eyebrow{font-family:'JetBrains Mono';font-size:11px;color:var(--muted-2);letter-spacing:0.08em;text-transform:uppercase;}
+  .panel-title{font-family:'Space Grotesk';font-weight:700;font-size:24px;margin-top:4px;}
+  .panel-fixed-flag{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    font-family:'JetBrains Mono';font-size:11px;color:var(--mint);
+    background:var(--mint-dim);border:1px solid rgba(74,222,128,0.35);
+    padding:5px 10px;border-radius:999px;
+  }
+  .panel-close{
+    width:32px;height:32px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel-hi);color:var(--muted);
+    font-size:15px;line-height:1;cursor:pointer;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .2s ease, color .2s ease, transform .2s ease;
+  }
+  .panel-close:hover{background:var(--coral-dim);color:var(--coral);transform:rotate(90deg);}
+
+  .panel-summary{
+    display:flex;gap:18px;flex-wrap:wrap;
+    margin:18px 0 22px;padding:14px 16px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel-hi);
+  }
+  .panel-stat{display:flex;flex-direction:column;gap:2px;}
+  .panel-stat .v{font-family:'JetBrains Mono';font-weight:600;font-size:15px;}
+  .panel-stat .k{font-size:10.5px;color:var(--muted-2);text-transform:uppercase;letter-spacing:0.05em;}
+  .panel-stat.cost .v{color:var(--gold);}
+  .panel-stat.protein .v{color:var(--mint);}
+
+  .meal-block{
+    padding:16px 0;border-bottom:1px solid var(--line);
+    opacity:0;transform:translateY(8px);
+    animation:mealIn .4s ease forwards;
+  }
+  .meal-block:first-of-type{padding-top:0;}
+  .meal-block:last-of-type{border-bottom:none;}
+  @keyframes mealIn{to{opacity:1;transform:translateY(0);}}
+  .meal-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;}
+  .meal-name{font-family:'Space Grotesk';font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px;}
+  .meal-fixed-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 6px var(--mint);}
+  .meal-cost{font-family:'JetBrains Mono';font-size:12.5px;color:var(--gold);}
+  .meal-items{list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+  .meal-items li{
+    font-size:13.5px;color:var(--text);padding-left:14px;position:relative;line-height:1.4;
+  }
+  .meal-items li::before{
+    content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:1px;
+    background:var(--gold);opacity:0.7;
+  }
+  .meal-macros{
+    display:flex;gap:12px;flex-wrap:wrap;
+    font-family:'JetBrains Mono';font-size:11px;color:var(--muted);
+  }
+
+  .panel-note{
+    margin-top:18px;padding:14px 16px;border-radius:12px;
+    background:var(--gold-dim);border:1px solid rgba(212,162,78,0.3);
+    font-size:12.5px;color:var(--text);line-height:1.55;
+  }
+  .panel-note b{color:var(--gold);}
+
+  /* ---------- EXPENSE TRACKER ---------- */
+  .tracker{
+    border:1px solid var(--line);border-radius:16px;background:var(--panel);
+    padding:24px 22px 22px;
+  }
+
+  .tracker-stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:18px;}
+  .tstat{display:flex;flex-direction:column;gap:4px;}
+  .tstat-k{font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);text-transform:uppercase;letter-spacing:0.06em;}
+  .tstat-v{font-family:'Space Grotesk';font-weight:700;font-size:22px;transition:color .35s ease;}
+  .tstat-v.mint{color:var(--mint);}
+  .tstat-v.coral{color:var(--coral);}
+
+  .tracker-bar-track{
+    height:10px;border-radius:6px;background:rgba(255,255,255,0.06);overflow:hidden;
+    margin-bottom:8px;
+  }
+  .tracker-bar-fill{
+    height:100%;border-radius:6px;width:0%;
+    background:linear-gradient(90deg,var(--mint),#2fae63);
+    transition:width .6s cubic-bezier(.16,1,.3,1), background .4s ease;
+  }
+  .tracker-bar-fill.warn{background:linear-gradient(90deg,var(--gold),#f0c780);}
+  .tracker-bar-fill.over{background:linear-gradient(90deg,var(--coral),#ff9a8f);}
+  .tracker-bar-label{font-family:'JetBrains Mono';font-size:11.5px;color:var(--muted);margin-bottom:22px;}
+
+  .tracker-form{
+    display:grid;
+    grid-template-columns:1.6fr 1fr 0.9fr auto;
+    gap:10px;margin-bottom:20px;
+  }
+  .tracker-form input,
+  .tracker-form select{
+    background:var(--panel-hi);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 13px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    outline:none;
+    transition:border-color .2s ease, box-shadow .2s ease;
+    min-width:0;
+  }
+  .tracker-form input::placeholder{color:var(--muted-2);}
+  .tracker-form input:focus,
+  .tracker-form select:focus{
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(212,162,78,0.15);
+  }
+  .tracker-form select{-webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238A93A3'/></svg>");
+    background-repeat:no-repeat;background-position:right 13px center;padding-right:28px;
+  }
+  .tracker-add-btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(135deg,var(--gold),#b9873f);
+    color:#0A0E13;font-family:'Space Grotesk';font-weight:600;font-size:13.5px;
+    border:none;border-radius:10px;padding:12px 18px;cursor:pointer;white-space:nowrap;
+    transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .tracker-add-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(212,162,78,0.55);filter:brightness(1.05);}
+  .tracker-add-btn:active{transform:translateY(0) scale(0.98);}
+  .tracker-add-btn .plus{font-size:16px;line-height:1;}
+
+  .tracker-list{display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;padding-right:2px;}
+  .tracker-list::-webkit-scrollbar{width:6px;}
+  .tracker-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;}
+
+  .tracker-empty{
+    text-align:center;padding:26px 10px;color:var(--muted-2);font-size:13px;
+    border:1px dashed var(--line);border-radius:12px;
+  }
+
+  .expense-item{
+    display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;
+    background:var(--panel-hi);border:1px solid var(--line);border-radius:12px;
+    padding:12px 12px 12px 14px;
+    overflow:hidden;
+    max-height:70px;
+    transition:max-height .32s cubic-bezier(.16,1,.3,1), opacity .28s ease, padding .32s ease, margin .32s ease, transform .28s ease;
+  }
+  .expense-item.removing{
+    max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin:0;border-width:0;transform:scale(0.96);
+  }
+  .expense-item.entering{animation:itemIn .38s cubic-bezier(.16,1,.3,1);}
+  @keyframes itemIn{
+    from{opacity:0;transform:translateY(-8px) scale(0.98);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+
+  .exp-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .exp-dot.food{background:var(--gold);box-shadow:0 0 6px rgba(212,162,78,0.6);}
+  .exp-dot.protein{background:var(--coral);box-shadow:0 0 6px rgba(255,107,91,0.6);}
+  .exp-dot.household{background:var(--mint);box-shadow:0 0 6px rgba(74,222,128,0.6);}
+  .exp-dot.other{background:var(--muted-2);}
+
+  .exp-info{min-width:0;}
+  .exp-label{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .exp-meta{font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);margin-top:2px;text-transform:capitalize;}
+
+  .exp-amt{font-family:'JetBrains Mono';font-weight:600;font-size:14px;color:var(--gold);white-space:nowrap;}
+
+  .exp-del{
+    width:26px;height:26px;border-radius:50%;border:1px solid var(--line);
+    background:transparent;color:var(--muted-2);font-size:13px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    transition:background .18s ease,color .18s ease,transform .18s ease,border-color .18s ease;
+  }
+  .exp-del:hover{background:var(--coral-dim);color:var(--coral);border-color:rgba(255,107,91,0.4);transform:rotate(90deg);}
+
+  @media (max-width:600px){
+    .tracker-form{grid-template-columns:1fr 1fr;}
+    .tracker-form .tracker-add-btn{grid-column:1 / -1;}
+    .exp-meta{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-mark">₹</div>
+      <div class="brand-name">MYLIFE LEDGER</div>
+    </div>
+    <div class="nav-meta">AUG 2026 · 85KG · HYBRID TRAINING</div>
+  </div>
+
+  <div class="hero">
+    <div class="pulse-wrap">
+      <svg viewBox="0 0 900 200" preserveAspectRatio="none" width="100%" height="200">
+        <polyline id="pulseLine" fill="none" stroke="#D4A24E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+          points="0,100 90,100 115,60 135,150 160,20 185,140 210,100 320,100 345,80 365,120 390,100 900,100"
+          style="filter:drop-shadow(0 0 6px rgba(212,162,78,0.5));"/>
+      </svg>
+    </div>
+    <div class="hero-figure">
+      <div class="eyebrow"><span class="dot"></span>BUDGET HEALTH · LIVE</div>
+      <div class="hero-label">Left after fixed costs, this month</div>
+      <div class="hero-number"><sup>₹</sup><span id="heroNum">0</span></div>
+      <div class="hero-sub">On a <b>₹20,000</b> salary with <b>₹14,480</b> in fixed monthly costs, this is what's actually free to cover food, chicken, paneer and everything else — before a single meal is bought.</div>
+      <div class="chips">
+        <div class="chip in"><span class="sw"></span>Salary in · ₹20,000</div>
+        <div class="chip out"><span class="sw"></span>Fixed out · ₹14,480</div>
+        <div class="chip left"><span class="sw"></span>Free to spend · ₹5,520</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="ledgerSection">
+    <div class="section-head">
+      <div class="section-title">Fixed monthly costs</div>
+      <div class="section-note">SHARE OF ₹20,000 SALARY</div>
+    </div>
+    <div class="ledger" id="ledger">
+      <div class="row" data-amt="12000" data-pct="60">
+        <div class="row-label"><div class="row-title">Rent</div><div class="row-desc">Fixed, first charge every month</div></div>
+        <div class="row-amt">₹12,000</div>
+        <div class="row-bar-track"><div class="row-bar-fill"></div></div>
+      </div>
+      <div class="row" data-amt="1000" data-pct="5">
+        <div class="row-label"><div class="row-title">Transport</div><div class="row-desc">Commute, fixed</div></div>
+        <div class="row-amt">₹1,000</div>
+        <div class="row-bar-track"><div class="row-bar-fill"></div></div>
+      </div>
+      <div class="row" data-amt="1000" data-pct="5">
+        <div class="row-label"><div class="row-title">Gas + other groceries</div><div class="row-desc">Non-food-plan household basics</div></div>
+        <div class="row-amt">₹1,000</div>
+        <div class="row-bar-track"><div class="row-bar-fill"></div></div>
+      </div>
+      <div class="row" data-amt="480" data-pct="2.4">
+        <div class="row-label"><div class="row-title">Office food</div><div class="row-desc">₹120 × 4 office days / month</div></div>
+        <div class="row-amt">₹480</div>
+        <div class="row-bar-track"><div class="row-bar-fill"></div></div>
+      </div>
+      <div class="row total" data-amt="14480" data-pct="72.4">
+        <div class="row-label"><div class="row-title">Total fixed</div><div class="row-desc">Before any home food is bought</div></div>
+        <div class="row-amt">₹14,480</div>
+        <div class="row-bar-track"><div class="row-bar-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">The squeeze</div>
+      <div class="section-note">FOOD BUDGET VS. WHAT'S FREE</div>
+    </div>
+    <div class="squeeze">
+      <div class="squeeze-top">
+        <div>
+          <div class="squeeze-title">Home food needs ₹5,000–6,500, you have ₹5,520</div>
+          <div class="squeeze-desc">The high-protein plan runs lean most days but spikes on the two fixed chicken days. There's little room left for anything unplanned.</div>
+        </div>
+        <div class="badge"><span class="ring"></span>Tight margin</div>
+      </div>
+      <div class="bracket">
+        <div class="bracket-track" id="bracketTrack">
+          <div class="bracket-remaining" id="bracketFill"></div>
+          <div class="bracket-marker" id="markerLow" style="left:0%;">
+            <span>₹5,000 min</span><span class="stem"></span>
+          </div>
+          <div class="bracket-marker risk" id="markerHigh" style="left:0%;">
+            <span>₹6,500 max</span><span class="stem"></span>
+          </div>
+        </div>
+        <div class="bracket-labels">
+          <span>₹0</span>
+          <span>Free to spend: <b>₹5,520</b></span>
+          <span>₹8,000</span>
+        </div>
+      </div>
+      <div class="squeeze-foot">
+        <b>Read:</b> the green bar is what's actually free. If the "min" marker sits past the green edge, even the cheapest version of the food plan runs over — the fix is buying rice, atta, dal, soya and eggs in bulk rather than at premium prices, and treating chicken as the strategic, not everyday, spend.
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Week at a glance</div>
+      <div class="section-note">MID-RANGE DAILY SPEND</div>
+    </div>
+    <div class="week" id="week">
+      <div class="day" data-day="mon" data-amt="210"><div class="day-name">Mon</div><div class="day-amt">₹210</div><div class="day-tag"></div><div class="day-tap">Tap for menu</div></div>
+      <div class="day" data-day="tue" data-amt="245"><div class="day-name">Tue</div><div class="day-amt">₹245</div><div class="day-tag"></div><div class="day-tap">Tap for menu</div></div>
+      <div class="day fixed" data-day="wed" data-amt="255"><div class="day-name">Wed</div><div class="day-amt">₹255</div><div class="day-tag">Fixed · chicken</div><div class="day-tap">Tap for menu</div></div>
+      <div class="day" data-day="thu" data-amt="260"><div class="day-name">Thu</div><div class="day-amt">₹260</div><div class="day-tag">Paneer</div><div class="day-tap">Tap for menu</div></div>
+      <div class="day high" data-day="fri" data-amt="275"><div class="day-name">Fri</div><div class="day-amt">₹275</div><div class="day-tag">Training</div><div class="day-tap">Tap for menu</div></div>
+      <div class="day" data-day="sat" data-amt="227"><div class="day-name">Sat</div><div class="day-amt">₹227</div><div class="day-tag"></div><div class="day-tap">Tap for menu</div></div>
+      <div class="day fixed" data-day="sun" data-amt="360"><div class="day-name">Sun</div><div class="day-amt">₹360</div><div class="day-tag">Fixed · chicken</div><div class="day-tap">Tap for menu</div></div>
+    </div>
+
+    <!-- ---------- INLINE DAY PANEL (opens smoothly right under the week strip) ---------- -->
+    <div class="panel-wrap" id="panelWrap">
+      <div class="panel-inner">
+        <div class="day-panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-eyebrow" id="panelEyebrow">FULL DAY MENU</div>
+              <div class="panel-title" id="panelTitle">Monday</div>
+              <div id="panelFixedFlag"></div>
+            </div>
+            <button class="panel-close" id="panelClose" aria-label="Close">✕</button>
+          </div>
+          <div class="panel-summary" id="panelSummary"></div>
+          <div id="panelMeals"></div>
+          <div class="panel-note" id="panelNote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Track your spending</div>
+      <div class="section-note" id="trackerBadge">LOADING…</div>
+    </div>
+
+    <div class="tracker">
+      <div class="tracker-stats">
+        <div class="tstat">
+          <div class="tstat-k">Spent so far</div>
+          <div class="tstat-v" id="spentVal">₹0</div>
+        </div>
+        <div class="tstat">
+          <div class="tstat-k" id="remainKey">Remaining</div>
+          <div class="tstat-v mint" id="remainVal">₹5,520</div>
+        </div>
+        <div class="tstat">
+          <div class="tstat-k">Logged</div>
+          <div class="tstat-v" id="countVal">0</div>
+        </div>
+      </div>
+
+      <div class="tracker-bar-track">
+        <div class="tracker-bar-fill" id="trackerBarFill"></div>
+      </div>
+      <div class="tracker-bar-label" id="trackerBarLabel">₹0 of ₹5,520 free budget used</div>
+
+      <form class="tracker-form" id="trackerForm">
+        <input type="text" id="expLabel" placeholder="What did you spend on?" maxlength="40">
+        <select id="expCategory">
+          <option value="food">Food</option>
+          <option value="protein">Chicken / Protein</option>
+          <option value="household">Household</option>
+          <option value="other">Other</option>
+        </select>
+        <input type="number" id="expAmount" placeholder="₹ amount" min="1" step="1">
+        <button type="submit" class="tracker-add-btn">
+          <span class="plus">+</span> Add expense
+        </button>
+      </form>
+
+      <div class="tracker-list" id="trackerList">
+        <div class="tracker-empty" id="trackerEmpty">No expenses logged yet — add your first one above.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>MYLIFE LEDGER</span>
+    <span>ESTIMATES ONLY — ACTUALS VARY WITH OIL, BRAND, PORTION</span>
+  </div>
+
+</div>
+
+<script>
+  // ---------- count-up hero number ----------
+  function countUp(el, target, duration){
+    let startTime = null;
+    function step(ts){
+      if(!startTime) startTime = ts;
+      const progress = Math.min((ts - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(eased * target).toLocaleString('en-IN');
+      if(progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  countUp(document.getElementById('heroNum'), 5520, 1600);
+
+  // ---------- animated ECG pulse line, looping ----------
+  const pulse = document.getElementById('pulseLine');
+  const len = pulse.getTotalLength ? pulse.getTotalLength() : 1200;
+  pulse.style.strokeDasharray = len;
+  pulse.style.strokeDashoffset = len;
+  pulse.animate(
+    [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+    { duration: 3200, iterations: Infinity, easing: 'linear' }
+  );
+
+  // ---------- ledger bars: fill on scroll into view ----------
+  const rows = document.querySelectorAll('.row');
+  const ledgerObserver = new IntersectionObserver((entries)=>{
+    entries.forEach((entry, i)=>{
+      if(entry.isIntersecting){
+        const row = entry.target;
+        const pct = row.dataset.pct;
+        setTimeout(()=>{
+          row.querySelector('.row-bar-fill').style.width = pct + '%';
+        }, i * 90);
+        ledgerObserver.unobserve(row);
+      }
+    });
+  }, {threshold:0.3});
+  rows.forEach(r=>ledgerObserver.observe(r));
+
+  // ---------- squeeze bracket ----------
+  const MAX_SCALE = 8000;
+  const REMAINING = 5520;
+  const LOW = 5000;
+  const HIGH = 6500;
+  const squeezeObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        document.getElementById('bracketFill').style.width = (REMAINING/MAX_SCALE*100) + '%';
+        const lowM = document.getElementById('markerLow');
+        const highM = document.getElementById('markerHigh');
+        lowM.style.left = (LOW/MAX_SCALE*100) + '%';
+        highM.style.left = (HIGH/MAX_SCALE*100) + '%';
+        setTimeout(()=>{ lowM.classList.add('show'); highM.classList.add('show'); }, 300);
+        squeezeObserver.disconnect();
+      }
+    });
+  }, {threshold:0.3});
+  squeezeObserver.observe(document.getElementById('bracketTrack'));
+
+  // ---------- week strip reveal ----------
+  const days = document.querySelectorAll('.day');
+  const weekObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        days.forEach((d,i)=> setTimeout(()=> d.classList.add('show'), i*80));
+        weekObserver.disconnect();
+      }
+    });
+  }, {threshold:0.2});
+  weekObserver.observe(document.getElementById('week'));
+
+  // ---------- full-day meal data ----------
+  const MEAL_DATA = {
+    mon: { full:"Monday", fixed:false, cost:"₹195–225", kcal:"1,800 kcal", protein:"93 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["1 sweet corn","2 boiled eggs","250 g curd","1 banana"], macros:"450 kcal · P 20g · C 65g · Fiber 7g"},
+        {name:"Lunch", fixed:false, cost:"₹65–75", items:["Rice — 100 g raw weight","Dal — 60 g raw","Soya chunks — 50 g dry","Mixed vegetables — 200 g","Cucumber/onion/tomato salad","1 tsp oil"], macros:"700 kcal · P 35g · C 105g · Fiber 17g"},
+        {name:"Dinner", fixed:false, cost:"₹65–75", items:["3 dosa","Chutney","2 eggs","Soya chunks — 50 g dry"], macros:"650 kcal · P 38g · C 70g · Fiber 7g"}
+      ],
+      note:"This is below the preferred protein target. Add 250 g curd or another 50 g soya at lunch if hungry or training hard."
+    },
+    tue: { full:"Tuesday", fixed:false, cost:"₹225–265", kcal:"1,900 kcal", protein:"96 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["Corn","2 eggs","250 g curd","1 banana"], macros:"450 kcal · P 20g · C 65g · Fiber 7g"},
+        {name:"Lunch", fixed:false, cost:"₹60–70", items:["4 chapathi","60 g dal","50 g soya","Vegetable","Large salad","1 tsp oil"], macros:"~700 kcal · P 38g · C 100g · Fiber 17g"},
+        {name:"Dinner", fixed:false, cost:"₹100–120", items:["Rice — 75–100 g raw","100 g paneer","Vegetables","Salad","Dal — 30 g"], macros:"~750 kcal · P 38g · C 90g · Fiber 10g"}
+      ],
+      note:"Add 250 g curd or 2 eggs if training that day."
+    },
+    wed: { full:"Wednesday", fixed:true, cost:"₹230–280", kcal:"1,800 kcal", protein:"110 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["1 corn","2 boiled eggs","250 g curd","Banana"], macros:"~450 kcal · P 20g · C 65g · Fiber 7g"},
+        {name:"Afternoon", fixed:true, cost:"₹45–55", items:["4 chapathi","2 eggs","Onion/tomato masala","Salad"], macros:"~600 kcal · P 25g · C 80g · Fiber 10g"},
+        {name:"Night", fixed:true, cost:"₹120–150", items:["200 g chicken","4 chapathi","Vegetable/salad"], macros:"~750 kcal · P 65g · C 55g · Fiber 9g"}
+      ],
+      note:"One of the better protein days of the week."
+    },
+    thu: { full:"Thursday", fixed:false, cost:"₹240–280", kcal:"1,900 kcal", protein:"95 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["Corn","2 eggs","250 g curd","Banana"], macros:"450 kcal · P 20g · C 65g · Fiber 7g"},
+        {name:"Lunch", fixed:false, cost:"₹65–75", items:["Rice","Dal — 60 g","Soya — 50 g","Vegetables","Salad"], macros:"~700 kcal · P 35g · C 105g · Fiber 17g"},
+        {name:"Dinner", fixed:false, cost:"₹110–130", items:["4 chapathi","100 g paneer","Vegetable","Salad","2 eggs"], macros:"~750 kcal · P 40g · C 70g · Fiber 9g"}
+      ],
+      note:"Add curd or soya if you need more protein."
+    },
+    fri: { full:"Friday", fixed:false, cost:"₹250–300", kcal:"1,900 kcal", protein:"120 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["Corn","2 eggs","250 g curd","Banana"], macros:"~450 kcal · P 20g"},
+        {name:"Lunch", fixed:false, cost:"₹65–75", items:["Rice","Dal","Soya — 50 g","Vegetables","Salad"], macros:"~700 kcal · P 35g"},
+        {name:"Dinner", fixed:false, cost:"₹120–150", items:["200 g chicken","4 chapathi","Salad","Vegetables"], macros:"~750 kcal · P 65g"}
+      ],
+      note:"Excellent training-day setup."
+    },
+    sat: { full:"Saturday", fixed:false, cost:"₹210–245", kcal:"1,900 kcal", protein:"106 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["Corn","2 eggs","250 g curd","Banana"], macros:"~450 kcal · P 20g"},
+        {name:"Lunch", fixed:false, cost:"₹60–70", items:["4 chapathi","Dal","Soya — 50 g","Vegetables","Large salad"], macros:"~700 kcal · P 38g"},
+        {name:"Dinner", fixed:false, cost:"₹85–100", items:["3 dosa","2 eggs","Soya — 50 g","Chutney","250 g curd"], macros:"~750 kcal · P 48g"}
+      ],
+      note:""
+    },
+    sun: { full:"Sunday", fixed:true, cost:"₹325–395", kcal:"2,050 kcal", protein:"150 g protein",
+      meals:[
+        {name:"Breakfast", fixed:false, cost:"₹65–75", items:["Corn","2 eggs","250 g curd","Banana"], macros:"~450 kcal · P 20g"},
+        {name:"Lunch", fixed:true, cost:"₹140–170", items:["200 g chicken curry","Rice — ~100 g raw","Vegetables","Salad"], macros:"~850 kcal · P 65g · C 100g · Fiber 8–10g"},
+        {name:"Dinner", fixed:true, cost:"₹120–150", items:["200 g chicken","4 chapathi","Onion/tomato/vegetable","Salad"], macros:"~750 kcal · P 65g · C 55g · Fiber 9g"}
+      ],
+      note:"A very high-protein day — no need to add extra eggs or soya. Keep the chicken curry oil reasonable; an oily curry adds calories without adding protein."
+    }
+  };
+
+  // ---------- inline day panel open/close ----------
+  const panelWrap = document.getElementById('panelWrap');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelEyebrow = document.getElementById('panelEyebrow');
+  const panelFixedFlag = document.getElementById('panelFixedFlag');
+  const panelSummary = document.getElementById('panelSummary');
+  const panelMeals = document.getElementById('panelMeals');
+  const panelNote = document.getElementById('panelNote');
+  let activeDay = null;
+
+  function renderDay(key){
+    const d = MEAL_DATA[key];
+    if(!d) return;
+
+    panelTitle.textContent = d.full;
+    panelEyebrow.textContent = d.fixed ? "FIXED MENU DAY" : "FULL DAY MENU";
+    panelFixedFlag.innerHTML = d.fixed
+      ? '<div class="panel-fixed-flag">● Fixed meals — set every week</div>'
+      : '';
+
+    panelSummary.innerHTML = `
+      <div class="panel-stat cost"><div class="v">${d.cost}</div><div class="k">Day cost</div></div>
+      <div class="panel-stat"><div class="v">${d.kcal}</div><div class="k">Calories</div></div>
+      <div class="panel-stat protein"><div class="v">${d.protein}</div><div class="k">Protein</div></div>
+    `;
+
+    panelMeals.innerHTML = d.meals.map((m, i) => `
+      <div class="meal-block" style="animation-delay:${i*80}ms">
+        <div class="meal-head">
+          <div class="meal-name">${m.fixed ? '<span class="meal-fixed-dot"></span>' : ''}${m.name}</div>
+          <div class="meal-cost">${m.cost}</div>
+        </div>
+        <ul class="meal-items">${m.items.map(it => `<li>${it}</li>`).join('')}</ul>
+        <div class="meal-macros">${m.macros}</div>
+      </div>
+    `).join('');
+
+    panelNote.style.display = d.note ? 'block' : 'none';
+    panelNote.innerHTML = d.note ? `<b>Note:</b> ${d.note}` : '';
+  }
+
+  function openDay(key, cardEl){
+    if(activeDay === key){
+      closePanel();
+      return;
+    }
+    days.forEach(d => d.classList.remove('active'));
+    cardEl.classList.add('active');
+    activeDay = key;
+    renderDay(key);
+    panelWrap.classList.add('open');
+    setTimeout(()=>{
+      panelWrap.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }, 200);
+  }
+
+  function closePanel(){
+    panelWrap.classList.remove('open');
+    days.forEach(d => d.classList.remove('active'));
+    activeDay = null;
+  }
+
+  days.forEach(dayEl=>{
+    dayEl.addEventListener('click', ()=> openDay(dayEl.dataset.day, dayEl));
+  });
+  document.getElementById('panelClose').addEventListener('click', closePanel);
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closePanel(); });
+
+  // ---------- expense tracker ----------
+  const FREE_BUDGET = 5520;
+  const STORAGE_KEY = 'expenses';
+  let expenses = [];
+  let lastAddedId = null;
+
+  const trackerBadge = document.getElementById('trackerBadge');
+  const spentVal = document.getElementById('spentVal');
+  const remainVal = document.getElementById('remainVal');
+  const remainKey = document.getElementById('remainKey');
+  const countVal = document.getElementById('countVal');
+  const trackerBarFill = document.getElementById('trackerBarFill');
+  const trackerBarLabel = document.getElementById('trackerBarLabel');
+  const trackerList = document.getElementById('trackerList');
+  const trackerEmpty = document.getElementById('trackerEmpty');
+  const trackerForm = document.getElementById('trackerForm');
+
+  const CATEGORY_LABEL = { food:'Food', protein:'Chicken / Protein', household:'Household', other:'Other' };
+
+  function fmtRupee(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+  function fmtDate(ts){
+    const d = new Date(ts);
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short' });
+  }
+
+  async function loadExpenses(){
+    try{
+      const result = await window.storage.get(STORAGE_KEY, false);
+      expenses = result && result.value ? JSON.parse(result.value) : [];
+    }catch(err){
+      expenses = [];
+    }
+    trackerBadge.textContent = 'LOGGED THIS MONTH';
+    renderTracker();
+  }
+
+  async function persistExpenses(){
+    try{
+      const result = await window.storage.set(STORAGE_KEY, JSON.stringify(expenses), false);
+      if(!result) console.error('Expense save did not confirm');
+    }catch(err){
+      console.error('Storage error saving expenses', err);
+    }
+  }
+
+  function renderTracker(){
+    const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const remaining = FREE_BUDGET - total;
+    const pct = FREE_BUDGET > 0 ? Math.min((total / FREE_BUDGET) * 100, 100) : 0;
+
+    countUp(spentVal, total, 700);
+    countVal.textContent = expenses.length;
+
+    if(remaining >= 0){
+      remainKey.textContent = 'Remaining';
+      remainVal.classList.remove('coral');
+      remainVal.classList.add('mint');
+      countUp(remainVal, remaining, 700);
+    }else{
+      remainKey.textContent = 'Over budget by';
+      remainVal.classList.remove('mint');
+      remainVal.classList.add('coral');
+      countUp(remainVal, Math.abs(remaining), 700);
+    }
+
+    trackerBarFill.style.width = pct + '%';
+    trackerBarFill.classList.remove('warn','over');
+    if(total > FREE_BUDGET) trackerBarFill.classList.add('over');
+    else if(pct >= 70) trackerBarFill.classList.add('warn');
+
+    trackerBarLabel.textContent = `${fmtRupee(total)} of ${fmtRupee(FREE_BUDGET)} free budget used`;
+
+    if(expenses.length === 0){
+      trackerEmpty.style.display = 'block';
+      trackerList.querySelectorAll('.expense-item').forEach(el => el.remove());
+      return;
+    }
+    trackerEmpty.style.display = 'none';
+
+    trackerList.querySelectorAll('.expense-item').forEach(el => el.remove());
+    const sorted = [...expenses].sort((a,b) => b.ts - a.ts);
+    sorted.forEach(exp => {
+      const row = document.createElement('div');
+      row.className = 'expense-item' + (exp.id === lastAddedId ? ' entering' : '');
+      row.dataset.id = exp.id;
+      row.innerHTML = `
+        <div class="exp-dot ${exp.category}"></div>
+        <div class="exp-info">
+          <div class="exp-label">${exp.label}</div>
+          <div class="exp-meta">${CATEGORY_LABEL[exp.category] || 'Other'} · ${fmtDate(exp.ts)}</div>
+        </div>
+        <div class="exp-amt">${fmtRupee(exp.amount)}</div>
+        <button class="exp-del" aria-label="Delete expense">✕</button>
+      `;
+      row.querySelector('.exp-del').addEventListener('click', () => deleteExpense(exp.id));
+      trackerList.appendChild(row);
+    });
+    lastAddedId = null;
+  }
+
+  function deleteExpense(id){
+    const el = trackerList.querySelector(`[data-id="${id}"]`);
+    if(!el){
+      expenses = expenses.filter(e => e.id !== id);
+      renderTracker();
+      persistExpenses();
+      return;
+    }
+    el.addEventListener('transitionend', function handler(){
+      el.removeEventListener('transitionend', handler);
+      expenses = expenses.filter(e => e.id !== id);
+      renderTracker();
+      persistExpenses();
+    });
+    el.classList.add('removing');
+  }
+
+  trackerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const labelInput = document.getElementById('expLabel');
+    const categoryInput = document.getElementById('expCategory');
+    const amountInput = document.getElementById('expAmount');
+
+    const amount = parseFloat(amountInput.value);
+    if(!amount || amount <= 0) return;
+    const label = labelInput.value.trim() || 'Expense';
+    const category = categoryInput.value;
+
+    const entry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      label, category, amount,
+      ts: Date.now()
+    };
+    expenses.push(entry);
+    lastAddedId = entry.id;
+    renderTracker();
+    persistExpenses();
+
+    trackerForm.reset();
+    labelInput.focus();
+  });
+
+  trackerBadge.textContent = 'LOADING…';
+  loadExpenses();
+</script>
+
+</body>
+</html>
